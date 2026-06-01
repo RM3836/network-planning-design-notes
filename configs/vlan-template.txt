@@ -1,0 +1,137 @@
+# VLAN 配置模板
+
+## 一、创建 VLAN
+
+```bash
+# 批量创建VLAN
+system-view
+vlan batch 10 20 30 40 50 100
+
+# 为VLAN命名
+vlan 10
+ name Office
+ description 办公区网络
+ quit
+
+vlan 20
+ name Finance
+ description 财务部网络
+ quit
+
+vlan 30
+ name R&D
+ description 研发部网络
+ quit
+
+vlan 40
+ name Guest
+ description 访客网络
+ quit
+
+vlan 100
+ name Manage
+ description 管理网络
+ quit
+```
+
+## 二、配置 Access 端口
+
+```bash
+# 单个端口配置
+interface GigabitEthernet0/0/1
+ port link-type access
+ port default vlan 10
+ quit
+
+# 批量配置端口
+port-group group-member GigabitEthernet 0/0/1 to GigabitEthernet 0/0/10
+ port link-type access
+ port default vlan 10
+ quit
+```
+
+## 三、配置 Trunk 端口
+
+```bash
+# 上联口配置
+interface GigabitEthernet0/0/24
+ port link-type trunk
+ port trunk allow-pass vlan 10 20 30 40 100
+ port trunk pvid vlan 999
+ quit
+
+# 允许所有VLAN
+interface GigabitEthernet0/0/24
+ port link-type trunk
+ port trunk allow-pass vlan all
+ quit
+```
+
+## 四、配置 Hybrid 端口
+
+```bash
+# Hybrid端口配置
+interface GigabitEthernet0/0/1
+ port link-type hybrid
+ port hybrid pvid vlan 10
+ port hybrid tagged vlan 20 30
+ port hybrid untagged vlan 10
+ quit
+```
+
+## 五、配置 VLAN 接口
+
+```bash
+# 创建VLAN接口（网关）
+interface Vlanif10
+ ip address 192.168.10.1 255.255.255.0
+ description 办公区网关
+ quit
+
+interface Vlanif20
+ ip address 192.168.20.1 255.255.255.0
+ description 财务部网关
+ quit
+
+interface Vlanif100
+ ip address 192.168.100.1 255.255.255.0
+ description 管理网关
+ quit
+```
+
+## 六、VLAN 安全配置
+
+```bash
+# 端口隔离
+port-isolate mode l2
+interface GigabitEthernet0/0/1
+ port-isolate enable group 1
+ quit
+
+# MAC地址限制
+interface GigabitEthernet0/0/1
+ port-security enable
+ port-security max-mac-num 2
+ port-security protect-action restrict
+ quit
+```
+
+## 七、查看命令
+
+```bash
+# 查看VLAN信息
+display vlan
+
+# 查看VLAN摘要
+display vlan summary
+
+# 查看接口VLAN配置
+display port vlan
+
+# 查看VLAN接口
+display ip interface brief
+```
+
+---
+
+*配置前先规划好VLAN ID和名称*

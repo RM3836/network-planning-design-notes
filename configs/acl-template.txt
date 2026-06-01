@@ -1,0 +1,105 @@
+# ACL 配置模板
+
+## 一、基本 ACL
+
+```bash
+# 创建基本ACL
+acl 2000
+ rule 5 permit source 192.168.10.0 0.0.0.255
+ rule 10 permit source 192.168.20.0 0.0.0.255
+ rule 100 deny source any
+ quit
+
+# 应用到接口
+interface GigabitEthernet0/0/1
+ traffic-filter outbound acl 2000
+ quit
+```
+
+## 二、高级 ACL
+
+```bash
+# 禁止特定网段访问外网
+acl 3000
+ rule 5 deny ip source 192.168.40.0 0.0.0.255 destination any
+ rule 100 permit ip source any destination any
+ quit
+
+# 禁止访问特定端口
+acl 3001
+ rule 5 deny tcp source 192.168.40.0 0.0.0.255 destination any destination-port eq 22
+ rule 10 deny tcp source 192.168.40.0 0.0.0.255 destination any destination-port eq 3389
+ rule 100 permit ip source any destination any
+ quit
+
+# 允许特定主机访问服务器
+acl 3002
+ rule 5 permit ip source 192.168.10.10 0 destination 10.0.0.0 0.0.0.255
+ rule 10 permit ip source 192.168.20.10 0 destination 10.0.0.0 0.0.0.255
+ rule 100 deny ip source any destination 10.0.0.0 0.0.0.255
+ quit
+```
+
+## 三、命名 ACL
+
+```bash
+# 创建命名ACL
+acl number 3000 name Finance-Restrict
+ rule 5 deny ip source 192.168.20.0 0.0.0.255 destination any
+ rule 100 permit ip source any destination any
+ quit
+
+# 查看命名ACL
+display acl name Finance-Restrict
+```
+
+## 四、ACL 应用场景
+
+```bash
+# 场景1：访客隔离
+acl 3010
+ rule 5 deny ip source 192.168.40.0 0.0.0.255 destination 192.168.10.0 0.0.0.255
+ rule 10 deny ip source 192.168.40.0 0.0.0.255 destination 192.168.20.0 0.0.0.255
+ rule 20 deny ip source 192.168.40.0 0.0.0.255 destination 192.168.30.0 0.0.0.255
+ rule 100 permit ip source any destination any
+ quit
+
+# 场景2：时间范围ACL
+time-range work-time 08:00 to 18:00 working-day
+acl 3020
+ rule 5 permit tcp source 192.168.10.0 0.0.0.255 destination any destination-port eq 80 time-range work-time
+ rule 10 deny tcp source 192.168.10.0 0.0.0.255 destination any destination-port eq 80
+ rule 100 permit ip source any destination any
+ quit
+```
+
+## 五、ACL 最佳实践
+
+```
+1. 规则顺序：先写允许，后写拒绝
+2. 应用位置：靠近源（入方向）或靠近目的（出方向）
+3. 反掩码：0表示匹配，1表示忽略
+4. 命名规范：用途-方向-编号
+5. 日志记录：关键规则添加log参数
+```
+
+## 六、查看命令
+
+```bash
+# 查看ACL配置
+display acl 2000
+display acl 3000
+
+# 查看ACL匹配统计
+display acl 2000 match-count
+
+# 查看接口ACL应用
+display traffic-filter applied-record
+
+# 清除ACL统计
+reset acl counter
+```
+
+---
+
+*配置前先规划好ACL规则，避免规则冲突*

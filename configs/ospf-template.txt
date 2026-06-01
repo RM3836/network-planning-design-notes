@@ -1,0 +1,148 @@
+# OSPF 配置模板
+
+## 一、单区域 OSPF
+
+```bash
+# 核心交换机配置
+system-view
+
+# 配置Router ID（使用Loopback接口）
+interface LoopBack0
+ ip address 1.1.1.1 255.255.255.255
+ quit
+
+# 启动OSPF
+ospf 1 router-id 1.1.1.1
+ area 0.0.0.0
+  # 宣告直连网段（反掩码）
+  network 192.168.10.0 0.0.0.255
+  network 192.168.20.0 0.0.0.255
+  network 10.0.0.0 0.0.0.3
+  quit
+ quit
+
+# 保存配置
+save
+```
+
+## 二、多区域 OSPF
+
+```bash
+# ABR配置（区域边界路由器）
+system-view
+
+interface LoopBack0
+ ip address 1.1.1.1 255.255.255.255
+ quit
+
+ospf 1 router-id 1.1.1.1
+ # 骨干区域
+ area 0.0.0.0
+  network 10.0.0.0 0.0.0.3
+  network 10.0.0.4 0.0.0.3
+  quit
+ 
+ # 普通区域
+ area 0.0.0.1
+  network 192.168.10.0 0.0.0.255
+  network 192.168.20.0 0.0.0.255
+  quit
+ quit
+
+save
+```
+
+## 三、OSPF 认证
+
+```bash
+# 接口认证（推荐）
+interface GigabitEthernet0/0/1
+ ospf authentication-mode md5 1 cipher Password123
+ quit
+
+# 区域认证
+ospf 1
+ area 0.0.0.0
+  authentication-mode md5 1 cipher Password123
+  quit
+ quit
+```
+
+## 四、OSPF 特殊区域
+
+```bash
+# Stub区域
+ospf 1
+ area 0.0.0.1
+  stub
+  quit
+ quit
+
+# Totally Stub区域
+ospf 1
+ area 0.0.0.1
+  stub no-summary
+  quit
+ quit
+
+# NSSA区域
+ospf 1
+ area 0.0.0.1
+  nssa
+  quit
+ quit
+```
+
+## 五、OSPF 路由汇总
+
+```bash
+# 在ABR上汇总
+ospf 1
+ area 0.0.0.1
+  abr-summary 192.168.0.0 255.255.0.0
+  quit
+ quit
+```
+
+## 六、OSPF 调优
+
+```bash
+# 修改Hello/Dead时间
+interface GigabitEthernet0/0/1
+ ospf timer hello 5
+ ospf timer dead 20
+ quit
+
+# 修改Cost
+interface GigabitEthernet0/0/1
+ ospf cost 100
+ quit
+
+# 修改参考带宽
+ospf 1
+ bandwidth-reference 10000
+ quit
+```
+
+## 七、查看命令
+
+```bash
+# 查看OSPF邻居
+display ospf peer brief
+
+# 查看OSPF路由
+display ospf routing
+
+# 查看OSPF接口
+display ospf interface
+
+# 查看OSPF LSDB
+display ospf lsdb
+
+# 查看OSPF配置
+display current-configuration | section ospf
+```
+
+---
+
+*配置前先规划Router ID和区域划分*

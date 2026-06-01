@@ -1,0 +1,138 @@
+# STP 配置模板
+
+## 一、STP 模式配置
+
+```bash
+# 设置STP模式（推荐RSTP）
+system-view
+stp mode rstp
+
+# 全局启用STP
+stp enable
+```
+
+## 二、根桥配置
+
+```bash
+# 核心交换机设置为根桥
+stp root primary
+
+# 或手动设置优先级（越小越优先）
+stp priority 0
+
+# 备份根桥
+stp root secondary
+stp priority 4096
+```
+
+## 三、端口配置
+
+```bash
+# 接入层端口（边缘端口）
+interface GigabitEthernet0/0/1
+ stp edged-port enable
+ stp bpdu-protection
+ quit
+
+# 上联口（不参与STP计算）
+interface GigabitEthernet0/0/24
+ stp disable
+ quit
+```
+
+## 四、STP 保护机制
+
+```bash
+# BPDU保护（防止非法交换机）
+interface GigabitEthernet0/0/1
+ stp edged-port enable
+ stp bpdu-protection
+ quit
+
+# 根保护（防止非法根桥）
+interface GigabitEthernet0/0/24
+ stp root-protection
+ quit
+
+# TC保护（防止TC攻击）
+stp tc-protection
+stp tc-protection threshold 5
+```
+
+## 五、STP 定时器调优
+
+```bash
+# 修改Hello时间（默认2秒）
+stp timer hello 1
+
+# 修改Forward Delay（默认15秒）
+stp timer forward-delay 10
+
+# 修改Max Age（默认20秒）
+stp timer max-age 15
+```
+
+## 六、MSTP 配置
+
+```bash
+# 进入MST域
+stp region-configuration
+
+# 配置域名
+region-name Office
+
+# 配置修订级别
+revision-level 1
+
+# 配置实例映射
+instance 1 vlan 10 20
+instance 2 vlan 30 40
+
+# 激活配置
+active region-configuration
+quit
+
+# 设置实例优先级
+stp instance 1 root primary
+stp instance 2 root secondary
+```
+
+## 七、查看命令
+
+```bash
+# 查看STP状态
+display stp brief
+
+# 查看STP详细信息
+display stp
+
+# 查看接口STP状态
+display stp interface GigabitEthernet0/0/1
+
+# 查看STP统计
+display stp statistics
+```
+
+## 八、STP 端口状态
+
+```
+STP端口状态：
+Disabled → Blocking → Listening → Learning → Forwarding
+   ↓
+  关闭      阻塞       监听       学习       转发
+
+RSTP端口状态：
+Discarding → Learning → Forwarding
+   ↓
+   丢弃       学习       转发
+
+端口角色：
+- Root Port (RP)：根端口，到根桥最优路径
+- Designated Port (DP)：指定端口，转发BPDU
+- Alternate Port (AP)：替代端口，备份路径
+- Backup Port (BP)：备份端口，同一网段备份
+```
+
+---
+
+*配置前先规划好根桥位置，建议放在核心交换机*
